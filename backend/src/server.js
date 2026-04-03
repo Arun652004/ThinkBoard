@@ -6,18 +6,26 @@ import dotenv from "dotenv"
 import rateLimiter from "./middleware/rateLimiter.js";
 import cors from "cors"
 
+import path from "path"
+
 dotenv.config();
 
 const PORT = process.env.PORT || 5001;
 const app = express();
 
 
+if(process.env.NODE_ENV !== "production"){
 app.use(cors({
     origin: "http://localhost:5173"
 }));
+
+}
+
+
 //MIDDLEWARE
 app.use(express.json());  //this middleware will parse JSON bodies: req.body
 app.use(rateLimiter);
+const __dirname = path.resolve()
 
 
 //our simple custom Middleware
@@ -54,6 +62,13 @@ app.use("/api/notes", notesRoutes)
 //     res.status(200).json({message: "post deleted succesfully"})
 // });
 
+app.use(express.static(path.join(__dirname,"../frontend/dist")))
+
+if(process.env.NODE_ENV === "production"){
+    app.get("*",(req,res)=>{
+    res.sendFile(path.join(__dirname,"../frontend","dist","index.html"))
+})
+}
 
 connectDB().then(() => {
     app.listen(PORT, ()=>{
